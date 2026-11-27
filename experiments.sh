@@ -1,8 +1,9 @@
 #!/bin/bash
-# Reproduces every number in README.md in about 10 minutes on an 8-core laptop.
+# Reproduces the experimental numbers in README.md in about 9 minutes on an 8-core laptop.
+# Without SageMath: PY=python3 ./experiments.sh (needs fpylll and numpy).
 set -e
 cd "$(dirname "$0")"
-PY="sage -python"
+PY="${PY:-sage -python}"
 W=7
 mkdir -p data results
 

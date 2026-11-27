@@ -100,8 +100,8 @@ def cmd_fullenum(a):
         nodes = sum(E.get_nodes(level=k) for k in range(n))
         print(f"unpruned R={R}: measured 2^{math.log2(nodes):.2f} nodes ({dt:.1f}s), "
               f"heuristic 2^{math.log2(predicted_full_nodes(prof, R)):.2f}", flush=True)
-    for R in (36, 40, 44):
-        print(f"unpruned R={R}: heuristic 2^{math.log2(predicted_full_nodes(prof, R)):.1f} nodes")
+    for R in (36, 40, 44, 8 * math.sqrt(n)):  # 8 sqrt(62): the longest possible secret
+        print(f"unpruned R={R:.4g}: heuristic 2^{math.log2(predicted_full_nodes(prof, R)):.1f} nodes")
 
 
 def cmd_calibrate(a):
