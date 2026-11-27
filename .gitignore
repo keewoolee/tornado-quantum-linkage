@@ -1,0 +1,4 @@
+data/*.pkl
+__pycache__/
+*.pyc
+results/pilot_*

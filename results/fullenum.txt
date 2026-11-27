@@ -1,0 +1,6 @@
+unpruned R=24: measured 2^25.23 nodes (0.6s), heuristic 2^25.23
+unpruned R=26: measured 2^27.77 nodes (3.6s), heuristic 2^27.77
+unpruned R=28: measured 2^30.27 nodes (21.1s), heuristic 2^30.27
+unpruned R=36: heuristic 2^39.9 nodes
+unpruned R=40: heuristic 2^44.6 nodes
+unpruned R=44: heuristic 2^49.1 nodes

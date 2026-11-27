@@ -1,0 +1,27 @@
+
+true pairs: 120
+  passes within   1 bases:    3/120 = 0.025 +- 0.014
+  passes within   2 bases:    3/120 = 0.025 +- 0.014
+  passes within   4 bases:    8/120 = 0.067 +- 0.023
+  passes within   8 bases:   14/120 = 0.117 +- 0.029
+  passes within  16 bases:   22/120 = 0.183 +- 0.035
+  passes within  32 bases:   33/120 = 0.275 +- 0.041
+  passes within  64 bases:   42/120 = 0.350 +- 0.044
+  passes via a vector other than the planted secret: 4
+  secrets with |m| <= 40.0: 59/120, detected among them: 40/59
+  per-basis enumeration: mean nodes 2^21.99, mean 0.18s, 42.2 ns/node
+  bases run per pair: mean 48.33
+
+null pairs: 200
+  passes within   1 bases:    0/200 = 0.000 +- 0.000
+  passes within   2 bases:    0/200 = 0.000 +- 0.000
+  passes within   4 bases:    0/200 = 0.000 +- 0.000
+  passes within   8 bases:    2/200 = 0.010 +- 0.007
+  passes within  16 bases:    4/200 = 0.020 +- 0.010
+  passes within  32 bases:    8/200 = 0.040 +- 0.014
+  passes within  64 bases:    9/200 = 0.045 +- 0.015
+  per-basis enumeration: mean nodes 2^21.98, mean 0.17s, 41.8 ns/node
+  bases run per pair: mean 62.08
+
+FP / detection at 64 bases: 0.129 +- 0.045 (prediction: 2^248/r = 0.165, or 0.152 with hash collisions)
+single core:   per-basis enumeration: mean nodes 2^21.98, mean 0.12s, 28.2 ns/node
