@@ -71,7 +71,7 @@ The plot has two panels:
 - **Left:** the predicted best detection at each cost, with the measured detection at each checkpoint.
 - **Right:** measured false positives at each checkpoint, plus the same runs stopped after fewer bases, against 0.152 × predicted detection.
 
-Settings are read from the environment: `W`, `BASES`, `GOALS`, `NTRUE`, `NNULL` and `PY`.
+Each stage appends a timestamped copy of its output to `results/r90/<stage>.log`, so it can run unattended with `nohup`. Settings are read from the environment: `W` (workers, default all cores), `BASES`, `GOALS`, `NTRUE`, `NNULL` and `PY`.
 
 ## Reproduce
 
