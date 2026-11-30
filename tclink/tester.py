@@ -24,6 +24,41 @@ def pruning_for(rows, R, target, preproc_cost=2.0 ** 30):
     return list(pr.coefficients), float(pr.expectation), float(cost)
 
 
+def enum_cost(rows, R, coeffs, preproc_cost=2.0 ** 30):
+    """Pruner's node estimate for one pruned enumeration with these coefficients."""
+    M = gso(rows)
+    gso_r = [M.get_r(i, i) for i in range(n)]
+    return float(Pruning.Pruner(R * R, preproc_cost, [gso_r], 0.5,
+                                flags=Pruning.CVP).single_enum_cost(list(coeffs)))
+
+
+def gs_frame(rows):
+    """Orthonormal Q with b_i in span(q_0, ..., q_i), from the QR factorization of B^T."""
+    Q, _ = np.linalg.qr(np.array(rows, dtype=np.float64).T)
+    return Q
+
+
+def projected_tails(Q, M):
+    """T[s, i] = |pi_i(m_s)|^2, the squared length of m_s orthogonal to b_0..b_{i-1}."""
+    Z = np.atleast_2d(M) @ Q
+    return np.cumsum((Z * Z)[:, ::-1], axis=1)[:, ::-1]
+
+
+def planted_found(T, coeffs, R2):
+    """Whether pruned enumeration of the coset y + L reaches the point m.
+
+    Enumeration around y visits the lattice point v = y - m iff every partial
+    distance stays in bounds: |pi_i(m)|^2 <= coeffs[i] * R^2 for all i (fplll's
+    convention, coeffs[0] = 1). So detection of a known secret needs no
+    enumeration. check-predictor compares this against real runs."""
+    return np.all(T <= np.asarray(coeffs) * R2 * (1 + 1e-9), axis=-1)
+
+
+def random_secrets(rng, count, dim=n):
+    """Secret digits of uniform random notes: magnitude 1..8 and sign, uniform."""
+    return rng.integers(1, 9, (count, dim)) * rng.choice(np.array([-1, 1]), (count, dim))
+
+
 def is_valid(m):
     a = np.abs(m)
     return bool(np.all(a <= 8) and np.all(a >= 1))
@@ -33,8 +68,17 @@ class LinkTester:
     def __init__(self, lattice_data):
         self.R2 = lattice_data["R"] ** 2
         self.bases = []
+        self.frames = []
         for b in lattice_data["bases"]:
             self.bases.append((gso(b["rows"]), np.array(b["rows"], dtype=np.int64), b["coeffs"]))
+            self.frames.append(gs_frame(b["rows"]))
+
+    def predict_first_planted(self, m, max_bases=None):
+        """Index of the first basis whose pruned enumeration reaches m, or None."""
+        for i, (Q, (_, _, coeffs)) in enumerate(zip(self.frames[:max_bases], self.bases)):
+            if planted_found(projected_tails(Q, m), coeffs, self.R2)[0]:
+                return i
+        return None
 
     def test(self, y, planted=None, max_bases=None, stop_at_first=True):
         """Run bases in order. Returns the index of the first basis that finds a

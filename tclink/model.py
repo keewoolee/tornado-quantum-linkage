@@ -34,13 +34,18 @@ def window_digits(x, nbits):
     return out
 
 
-def pedersen_log(digits, base_logs):
-    """log_{P1} of the Pedersen hash of the given window digits."""
-    total = 0
+def segment_scalars(digits):
+    """S_t = sum over segment t of digit * 32^j: the hash is sum_t S_t * P_t."""
+    S = [0] * ((len(digits) - 1) // SEGMENT_WINDOWS + 1)
     for k, d in enumerate(digits):
         seg, j = divmod(k, SEGMENT_WINDOWS)
-        total += base_logs[seg] * (32 ** j) * d
-    return total % R_ORDER
+        S[seg] += (32 ** j) * d
+    return S
+
+
+def pedersen_log(digits, base_logs):
+    """log_{P1} of the Pedersen hash of the given window digits."""
+    return sum(b * s for b, s in zip(base_logs, segment_scalars(digits))) % R_ORDER
 
 
 class Instance:
