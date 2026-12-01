@@ -490,7 +490,7 @@ def cmd_plot(a):
     ink, ink2, grid = "#191919", "#666666", "#e5e5e5"
     plt.rcParams.update({"font.size": 10, "text.color": ink, "axes.labelcolor": ink,
                          "xtick.color": ink2, "ytick.color": ink2, "axes.edgecolor": "#bdbdbd"})
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.4), sharex=True)
+    fig, ax = plt.subplots(figsize=(7, 4.6))
     rows = []
     # Predicted envelope: best detection reachable at each cost.
     pts = []
@@ -505,9 +505,9 @@ def cmd_plot(a):
         if y > best:
             best = y
             xs.append(x); ys.append(y)
-    ax1.plot(xs, ys, color=col, lw=1.6, label="prediction")
-    ax2.plot(xs, [a.fp_ratio * y for y in ys], color=ink2, lw=1.2, ls="--",
-             label=f"theory: {a.fp_ratio} × detection rate")
+    ax.plot(xs, ys, color=col, lw=1.6, label="linked pairs detected: predicted")
+    ax.plot(xs, [a.fp_ratio * y for y in ys], color=fp_col, lw=1.2, ls="--",
+            label=f"unrelated pairs accepted: theory ({a.fp_ratio} × detection)")
     px, pd, pf = [], [], []
     for c in cfgs:
         tr, nu = rec[c["label"], "true"], rec[c["label"], "null"]
@@ -525,28 +525,23 @@ def cmd_plot(a):
             row.update(detection=det, detection_se=dse, n_true=len(tr))
             pd.append((x, det))
         rows.append(row)
-    ax2.plot(px, pf, "s", color=fp_col, ms=7, mec="white", mew=1, zorder=3, label="measured",
-             clip_on=False)
     if pd:
-        ax1.plot(*zip(*pd), "o", color=col, ms=7, mec="white", mew=1, zorder=3, label="measured",
-                 clip_on=False)
+        ax.plot(*zip(*pd), "o", color=col, ms=7, mec="white", mew=1, zorder=3,
+                label="linked pairs detected: measured", clip_on=False)
+    ax.plot(px, pf, "s", color=fp_col, ms=7, mec="white", mew=1, zorder=3,
+            label="unrelated pairs accepted: measured", clip_on=False)
     from matplotlib.ticker import PercentFormatter, FuncFormatter
-    for ax in (ax1, ax2):
-        ax.set_xscale("log")
-        ax.grid(True, which="major", color=grid, lw=0.8)
-        ax.set_axisbelow(True)
-        for side in ("top", "right"):
-            ax.spines[side].set_visible(False)
-        ax.set_xlabel("Time to test one pair (seconds on one CPU core)")
-        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
-        ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
-        ax.set_ylim(bottom=0)
-        ax.legend(frameon=False, fontsize=9, loc="upper left")
-    ax1.set_ylim(0, 1)
-    ax1.set_ylabel("Linked pairs detected")
-    ax2.set_ylabel("Unrelated pairs wrongly accepted")
-    ax1.set_title("Detection rate", loc="left", fontsize=11)
-    ax2.set_title("False-positive rate", loc="left", fontsize=11)
+    ax.set_xscale("log")
+    ax.grid(True, which="major", color=grid, lw=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.set_xlabel("Time to test one pair (seconds on one CPU core)")
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("Share of pairs the test accepts")
+    ax.legend(frameon=False, fontsize=9, loc="upper left")
     fig.tight_layout()
     for ext in ("png", "pdf"):
         fig.savefig(f"{a.out}.{ext}", dpi=200, facecolor="white")
