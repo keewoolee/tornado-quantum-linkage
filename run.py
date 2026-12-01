@@ -497,56 +497,49 @@ def cmd_plot(a):
         if y > best:
             best = y
             xs.append(x); ys.append(y)
-    ax1.plot(xs, ys, color=col, lw=1.6, label="predicted")
+    ax1.plot(xs, ys, color=col, lw=1.6, label="prediction")
     ax2.plot(xs, [a.fp_ratio * y for y in ys], color=ink2, lw=1.2, ls="--",
-             label=f"{a.fp_ratio} x predicted detection")
+             label=f"theory: {a.fp_ratio} × detection rate")
+    px, pd, pf = [], [], []
     for c in cfgs:
         tr, nu = rec[c["label"], "true"], rec[c["label"], "null"]
         if not nu:
             continue
         x = np.mean([sum(r["nodes"]) for r in nu]) * ns * 1e-9
-        K = c["bases"]
-        row = {"checkpoint": c["label"], "R": c["R"], "target": c["target"],
-               "bases": K, "seconds_per_pair": x, "predicted_detection": c["predicted_detection"],
+        row = {"checkpoint": c["label"], "R": c["R"], "target": c["target"], "bases": c["bases"],
+               "seconds_per_pair": x, "predicted_detection": c["predicted_detection"],
                "n_null": len(nu)}
         fp, fse = _rate(sum(r["first_valid"] is not None for r in nu), len(nu))
         row.update(false_positive=fp, false_positive_se=fse)
-        ax2.errorbar([x], [fp], yerr=[fse], fmt="s", color=fp_col, ms=7, mec="white", mew=1,
-                     elinewidth=1.2, capsize=0, zorder=3)
-        # Same runs, fewer bases: free intermediate points along this config.
-        for k in (2 ** j for j in range(int(math.log2(K)) + 1)):
-            if k < K and k >= K / 16:
-                xk = np.mean([sum(r["nodes"][:k]) for r in nu]) * ns * 1e-9
-                pk, sk = _rate(sum(r["first_valid"] is not None and r["first_valid"] < k
-                                   for r in nu), len(nu))
-                ax2.errorbar([xk], [pk], yerr=[sk], fmt="s", color=fp_col, ms=5, mfc="white",
-                             mew=1.2, elinewidth=0.8, capsize=0, alpha=0.8, zorder=2)
+        px.append(x); pf.append(fp)
         if tr:
             det, dse = _rate(sum(r["first_valid"] is not None for r in tr), len(tr))
             row.update(detection=det, detection_se=dse, n_true=len(tr))
-            ax1.errorbar([x], [det], yerr=[dse], fmt="o", color=col, ms=7, mec="white",
-                         mew=1, elinewidth=1.2, capsize=0, zorder=3,
-                         label="enumeration" if c is cfgs[0] else None)
+            pd.append((x, det))
         rows.append(row)
+    ax2.plot(px, pf, "s", color=fp_col, ms=7, mec="white", mew=1, zorder=3, label="measured",
+             clip_on=False)
+    if pd:
+        ax1.plot(*zip(*pd), "o", color=col, ms=7, mec="white", mew=1, zorder=3, label="measured",
+                 clip_on=False)
+    from matplotlib.ticker import PercentFormatter, FuncFormatter
     for ax in (ax1, ax2):
         ax.set_xscale("log")
         ax.grid(True, which="major", color=grid, lw=0.8)
         ax.set_axisbelow(True)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
-        ax.set_xlabel(f"core-seconds per candidate pair ({ns:.0f} ns/node, all workers busy)")
+        ax.set_xlabel("Time to test one pair (seconds on one CPU core)")
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
         ax.set_ylim(bottom=0)
+        ax.legend(frameon=False, fontsize=9, loc="upper left")
     ax1.set_ylim(0, 1)
-    ax1.set_ylabel("detection (true pairs that pass)")
-    ax2.set_ylabel("false positives (unrelated pairs that pass)")
-    ax1.set_title("Detection", loc="left", fontsize=11)
-    ax2.set_title("False positives", loc="left", fontsize=11)
-    ax1.legend(frameon=False, fontsize=8, loc="upper left")
-    ax2.legend(frameon=False, fontsize=8, loc="upper left")
-    fig.text(0.01, 0.005, "Filled: all bases of a checkpoint. Hollow: same runs, stopped after "
-             "fewer bases. Bars: +-1 standard error. Excludes the one-time cost of building bases.",
-             fontsize=8, color=ink2)
-    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    ax1.set_ylabel("Linked pairs detected")
+    ax2.set_ylabel("Unrelated pairs wrongly accepted")
+    ax1.set_title("Detection rate", loc="left", fontsize=11)
+    ax2.set_title("False-positive rate", loc="left", fontsize=11)
+    fig.tight_layout()
     for ext in ("png", "pdf"):
         fig.savefig(f"{a.out}.{ext}", dpi=200, facecolor="white")
     keys = ["checkpoint", "R", "target", "bases", "seconds_per_pair", "predicted_detection",

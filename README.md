@@ -59,6 +59,8 @@ Whether pruned enumeration reaches a known secret m can be computed directly: it
 `run.py tune` computes these curves. For each detection goal (30, 50, 70, 80 and 90.5% by default) it picks a checkpoint: the cheapest radius, pruning target and number of bases that reach the goal. All bases of a checkpoint share one set of pruning coefficients, so the curves show exactly what the checkpoints run.
 
 ```
+./setup_cloud.sh          # fresh Linux box: install dependencies, write env.sh; then source env.sh
+./experiments90.sh all    # everything below in one go; rerun to resume after an interruption
 ./experiments90.sh tune   # check the hash model, build bases, choose checkpoints; prints a run-time estimate
 ./experiments90.sh run    # true and unrelated pairs at every checkpoint, cheapest first; rerun to resume
 ./experiments90.sh plot   # results/r90/tradeoff.{png,pdf,csv}; also works on partial results

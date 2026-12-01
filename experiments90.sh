@@ -1,6 +1,7 @@
 #!/bin/bash
 # Detection and false positives against time, up to >= 90% detection.
 #
+#   ./experiments90.sh all    # tune, then run (which ends with plot); rerun to continue
 #   ./experiments90.sh tune   # verify the hash model, build bases, pick checkpoints
 #   ./experiments90.sh run    # enumerate pairs at every checkpoint (resumable; rerun to continue)
 #   ./experiments90.sh plot   # results/r90/tradeoff.{png,pdf,csv}; works on partial results
@@ -9,7 +10,7 @@
 # detection goal.
 #
 # Every stage appends a timestamped copy of its output to results/r90/<stage>.log,
-# so it can run unattended: nohup ./experiments90.sh run > /dev/null 2>&1 &
+# so it can run unattended:  nohup ./experiments90.sh all > /dev/null 2>&1 &
 #
 # Knobs (environment): W workers (default: all cores), BASES bases to build,
 # GOALS detection goals, NTRUE / NNULL pairs per checkpoint, PY the Python
@@ -80,6 +81,13 @@ run() {
 }
 
 case "$1" in
+all)
+  # Each stage keeps its own log; all.log records when they start and end.
+  { echo "== all: tune then run"
+    if "$0" tune > /dev/null && "$0" run > /dev/null; then echo "== all finished"
+    else echo "== all FAILED: see $OUT/tune.log and $OUT/run.log"; exit 1; fi
+  } 2>&1 | stamp | tee -a $OUT/all.log
+  ;;
 tune|run|plot)
   {
     echo "== $1 on $(hostname): W=$W BASES=$BASES GOALS=$GOALS NTRUE=$NTRUE NNULL=$NNULL PY='$PY'"
@@ -88,5 +96,5 @@ tune|run|plot)
   } 2>&1 | stamp | tee -a $OUT/$1.log
   ;;
 *)
-  sed -n '2,17p' "$0"; exit 1 ;;
+  sed -n '2,18p' "$0"; exit 1 ;;
 esac
