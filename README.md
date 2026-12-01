@@ -68,10 +68,7 @@ Whether pruned enumeration reaches a known secret m can be computed directly: it
 
 The run uses one draw of log P0 and log P2 (the discrete logs are not known; we substitute random values). 4096 bases are built for it, and the checkpoints share them.
 
-The plot shows, against the time to test one pair:
-
-- the predicted best detection at each cost (line) and the measured detection at each checkpoint (dots);
-- the expected false-positive rate, 0.152 × predicted detection (dashed), and the measured false positives at each checkpoint (squares).
+The plot shows the measured detection rate (dots) and false-positive rate (squares) at each checkpoint, against the time to test one pair. The predicted curves from `tune` stay in `results/r90/curves.csv`.
 
 Each stage appends a timestamped copy of its output to `results/r90/<stage>.log`, so it can run unattended with `nohup`. Settings are read from the environment: `W` (workers, default all cores), `BASES`, `GOALS`, `NTRUE`, `NNULL` and `PY`.
 

@@ -469,9 +469,8 @@ def _rate(hits, n):
 def cmd_plot(a):
     """Detection and false-positive rate against time per candidate pair.
 
-    Line: predicted detection (best over all (R, target) at each cost), from
-    tune's curves. Points: enumeration at the checkpoints. Time is nodes times
-    the ns/node measured on the unrelated pairs."""
+    Measured at each checkpoint, by enumeration. Time is nodes times the
+    ns/node measured on the unrelated pairs."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -492,22 +491,6 @@ def cmd_plot(a):
                          "xtick.color": ink2, "ytick.color": ink2, "axes.edgecolor": "#bdbdbd"})
     fig, ax = plt.subplots(figsize=(7, 4.6))
     rows = []
-    # Predicted envelope: best detection reachable at each cost.
-    pts = []
-    with open(a.curves) as f:
-        next(f)
-        for line in f:
-            _, _, _, nodes, det = line.strip().split(",")
-            pts.append((float(nodes) * ns * 1e-9, float(det)))
-    pts.sort()
-    xs, ys, best = [], [], 0.0
-    for x, y in pts:
-        if y > best:
-            best = y
-            xs.append(x); ys.append(y)
-    ax.plot(xs, ys, color=col, lw=1.6, label="linked pairs detected: predicted")
-    ax.plot(xs, [a.fp_ratio * y for y in ys], color=fp_col, lw=1.2, ls="--",
-            label=f"unrelated pairs accepted: theory ({a.fp_ratio} × detection)")
     px, pd, pf = [], [], []
     for c in cfgs:
         tr, nu = rec[c["label"], "true"], rec[c["label"], "null"]
@@ -526,10 +509,10 @@ def cmd_plot(a):
             pd.append((x, det))
         rows.append(row)
     if pd:
-        ax.plot(*zip(*pd), "o", color=col, ms=7, mec="white", mew=1, zorder=3,
-                label="linked pairs detected: measured", clip_on=False)
-    ax.plot(px, pf, "s", color=fp_col, ms=7, mec="white", mew=1, zorder=3,
-            label="unrelated pairs accepted: measured", clip_on=False)
+        ax.plot(*zip(*pd), "o-", color=col, lw=1.4, ms=7, mec="white", mew=1, zorder=3,
+                label="linked pairs detected", clip_on=False)
+    ax.plot(px, pf, "s-", color=fp_col, lw=1.4, ms=7, mec="white", mew=1, zorder=3,
+            label="unrelated pairs accepted", clip_on=False)
     from matplotlib.ticker import PercentFormatter, FuncFormatter
     ax.set_xscale("log")
     ax.grid(True, which="major", color=grid, lw=0.8)
@@ -537,7 +520,9 @@ def cmd_plot(a):
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.set_xlabel("Time to test one pair (seconds on one CPU core)")
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    plain = FuncFormatter(lambda v, _: f"{v:g}")
+    ax.xaxis.set_major_formatter(plain)
+    ax.xaxis.set_minor_formatter(plain)  # labelled when the range spans under a decade
     ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     ax.set_ylim(0, 1)
     ax.set_ylabel("Share of pairs the test accepts")
@@ -590,9 +575,7 @@ def main():
     p.add_argument("--workers", type=int, default=7)
     p = sub.add_parser("plot")
     p.add_argument("--config", default="data/r90_checkpoints.json")
-    p.add_argument("--curves", default="results/r90/curves.csv")
     p.add_argument("--results", default="results/r90")
-    p.add_argument("--fp-ratio", type=float, default=0.152)
     p.add_argument("--out", default="results/r90/tradeoff")
     p = sub.add_parser("check-predictor")
     p.add_argument("--lattice", required=True)

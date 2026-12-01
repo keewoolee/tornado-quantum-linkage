@@ -82,7 +82,7 @@ run() {
   done > $OUT/summary.txt
   plot
 }
-plot() { $PY run.py plot --config $CFG --curves $OUT/curves.csv --results $OUT --out $OUT/tradeoff; }
+plot() { $PY run.py plot --config $CFG --results $OUT --out $OUT/tradeoff; }
 
 case "$1" in
 all)
