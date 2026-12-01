@@ -15,7 +15,9 @@
 # Knobs (environment): W workers (default: all cores), BASES bases to build,
 # GOALS detection goals, NTRUE / NNULL pairs per checkpoint, PY the Python
 # command (default: sage -python; PY=python3 works with fpylll, numpy and
-# matplotlib installed).
+# matplotlib installed), NAME output set (default r90). A quick test run that
+# leaves the real outputs alone, about 10 minutes on 8 cores:
+#   NAME=test BASES=64 GOALS=0.2,0.3 NTRUE=10 NNULL=10 ./experiments90.sh all
 set -eo pipefail
 cd "$(dirname "$0")"
 PY="${PY:-sage -python}"
@@ -27,10 +29,11 @@ NNULL=${NNULL:-500}
 # One BLAS thread per worker process; unbuffered Python so logs are live.
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 export PYTHONUNBUFFERED=1
-OUT=results/r90
-ALL=data/r90_all.pkl          # every basis
-CP=data/r90_cp                # checkpoint lattices: data/r90_cp<label>.pkl
-CFG=data/r90_checkpoints.json
+NAME=${NAME:-r90}             # output set: results/$NAME and data/$NAME_*
+OUT=results/$NAME
+ALL=data/${NAME}_all.pkl       # every basis
+CP=data/${NAME}_cp             # checkpoint lattices: data/${NAME}_cp<label>.pkl
+CFG=data/${NAME}_checkpoints.json
 mkdir -p data $OUT
 # Checkpoint labels (e.g. "30 50 70 80 90"), cheapest first.
 labels() { $PY -c "import json; print(' '.join(c['label'] for c in json.load(open('$CFG'))))"; }
@@ -42,7 +45,7 @@ tune() {
   $PY run.py verify-pedersen | tee $OUT/verify_pedersen.txt
 
   [ -f $ALL ] || $PY run.py prepare --deploy-seed 1 --bases $BASES --R 40 --target 0.01 \
-      --workers $W --out $ALL | tee $OUT/prepare.txt | tail -1
+      --workers $W --out $ALL | tee $OUT/prepare.txt | grep -v '^basis '  # per-basis lines: prepare.txt
   $PY run.py tune --lattice $ALL --goals $GOALS --workers $W --out-prefix $CP \
       --curve-out $OUT/curves.csv --config-out $CFG | tee $OUT/tune.txt
 
@@ -77,24 +80,26 @@ run() {
     echo "== checkpoint $c"
     $PY run.py summary $OUT/cp${c}_true.jsonl $OUT/cp${c}_null.jsonl
   done > $OUT/summary.txt
-  $PY run.py plot
+  plot
 }
+plot() { $PY run.py plot --config $CFG --curves $OUT/curves.csv --results $OUT --out $OUT/tradeoff; }
 
 case "$1" in
 all)
-  # Each stage keeps its own log; all.log records when they start and end.
-  { echo "== all: tune then run"
-    if "$0" tune > /dev/null && "$0" run > /dev/null; then echo "== all finished"
-    else echo "== all FAILED: see $OUT/tune.log and $OUT/run.log"; exit 1; fi
-  } 2>&1 | stamp | tee -a $OUT/all.log
+  # Each stage prints to the terminal and keeps its own log; all.log records
+  # when they start and end.
+  note() { echo "$*" | stamp | tee -a $OUT/all.log; }
+  note "== all: tune then run"
+  if "$0" tune && "$0" run; then note "== all finished"
+  else note "== all FAILED: see $OUT/tune.log and $OUT/run.log"; exit 1; fi
   ;;
 tune|run|plot)
   {
-    echo "== $1 on $(hostname): W=$W BASES=$BASES GOALS=$GOALS NTRUE=$NTRUE NNULL=$NNULL PY='$PY'"
-    case "$1" in tune) tune ;; run) run ;; plot) $PY run.py plot ;; esac
+    echo "== $1 on $(hostname): NAME=$NAME W=$W BASES=$BASES GOALS=$GOALS NTRUE=$NTRUE NNULL=$NNULL PY='$PY'"
+    case "$1" in tune) tune ;; run) run ;; plot) plot ;; esac
     echo "== $1 finished"
   } 2>&1 | stamp | tee -a $OUT/$1.log
   ;;
 *)
-  sed -n '2,18p' "$0"; exit 1 ;;
+  sed -n '2,20p' "$0"; exit 1 ;;
 esac

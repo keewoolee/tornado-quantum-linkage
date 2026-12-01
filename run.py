@@ -34,8 +34,16 @@ def cmd_prepare(a):
     rows0 = base_reduced(w, a.deploy_seed)
     jobs = [(rows0, None, a.R, a.target)] + [
         (rows0, 1000 * a.deploy_seed + i, a.R, a.target) for i in range(1, a.bases)]
+    print(f"reducing {a.bases} bases with {a.workers} workers (base reduction took {time.time() - t0:.0f}s)")
+    bases, t_last = [], time.time()
     with Pool(a.workers) as pool:
-        bases = pool.map(_prep_job, jobs)
+        for b in pool.imap(_prep_job, jobs):
+            bases.append(b)
+            if time.time() - t_last > 60 or len(bases) == a.bases:
+                el = time.time() - t0
+                print(f"  {len(bases)}/{a.bases} bases, {el / 60:.0f} min elapsed, "
+                      f"~{el / len(bases) * (a.bases - len(bases)) / 60:.0f} min left")
+                t_last = time.time()
     t_red = time.time() - t0
     distinct = {tuple(map(tuple, b["rows"])) for b in bases}
     assert len(distinct) == len(bases), "duplicate bases"
