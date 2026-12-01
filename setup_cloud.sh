@@ -17,12 +17,15 @@ ok() { "$1" -c "import fpylll, numpy, matplotlib" >/dev/null 2>&1; }
 
 PY=""
 if [ -z "${FORCE_MAMBA:-}" ] && command -v apt-get >/dev/null; then
+  echo "== apt: installing tmux, git, python3-fpylll, python3-numpy, python3-matplotlib (quiet; 1-5 min)"
   $SUDO apt-get update -qq
   $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
       tmux git python3 python3-fpylll python3-numpy python3-matplotlib || true
-  ok python3 && PY=python3
+  if ok python3; then PY=python3; echo "== apt: done"
+  else echo "== apt: python3-fpylll not usable from apt, falling back to micromamba"; fi
 fi
 if [ -z "$PY" ]; then
+  echo "== micromamba: creating environment tclink in $MM (quiet; a few minutes)"
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) ARCH=linux-64 ;;  Linux-aarch64) ARCH=linux-aarch64 ;;
     Darwin-arm64) ARCH=osx-arm64 ;;  Darwin-x86_64) ARCH=osx-64 ;;
